@@ -1,21 +1,54 @@
+using System;
 using Avalonia.Controls;
+using Avalonia.Threading;
 using NetPresence.Models;
 using NetPresence.Services;
+using NetPresence.Services.Input;
+using NetPresence.Services.Presence;
 using NetPresence.Services.Startup;
 
 namespace NetPresence;
 
 public partial class MainWindow : Window
 {
-    private AppConfig _config;
-    private bool _isRunning = false;
+    private readonly PresenceEngine _engine;
+    private readonly AppConfig _config;
 
-    public MainWindow()
+    // Used by the XAML previewer
+    public MainWindow() : this(new PresenceEngine(), new AppConfig())
+    {
+    }
+
+    public MainWindow(PresenceEngine engine, AppConfig config)
     {
         InitializeComponent();
-        _config = ConfigManager.Load();
-        _config.IsRunning = _config.ShouldStartRunning();
+        _engine = engine;
+        _config = config;
+        _engine.StateChanged += Engine_StateChanged;
         ApplyConfigToUI();
+    }
+
+    private void Engine_StateChanged(object? sender, EventArgs e)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            _config.IsRunning = _engine.IsRunning;
+            ConfigManager.Save(_config);
+            UpdateRunningState();
+        });
+    }
+
+    private void UpdateRunningState()
+    {
+        var isRunning = _engine.IsRunning;
+        StartButton.Content = isRunning ? "Pause" : "Start";
+        StatusText.Text = isRunning ? "Status: running" : "Status: stopped";
+    }
+
+    private void ShowError(string message)
+    {
+        ErrorText.Text = message;
+        ErrorText.IsVisible = true;
     }
 
     private void ApplyConfigToUI()
@@ -28,18 +61,23 @@ public partial class MainWindow : Window
         NotificationCheckBox.IsChecked = _config.ShowNotification;
         StartupCheckBox.IsChecked = StartupManager.IsEnabled();
         ErrorText.IsVisible = false;
-        _isRunning = _config.IsRunning;
-        StartButton.Content = _isRunning ? "Pause" : "Start";
-        StatusText.Text = _isRunning ? "Status: running" : "Status: stopped";
+        UpdateRunningState();
     }
 
     private void StartButton_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        _isRunning = !_isRunning;
-        StartButton.Content = _isRunning ? "Pause" : "Start";
-        StatusText.Text = _isRunning ? "Status: running" : "Status: stopped";
-        _config.IsRunning = _isRunning;
-        ConfigManager.Save(_config);
+        if (_engine.IsRunning)
+        {
+            _engine.Stop();
+            return;
+        }
+
+        if (!_engine.Start())
+        {
+            ShowError("Net Presence needs the Accessibility permission to simulate input. " +
+                      "Enable it in System Settings → Privacy & Security → Accessibility, then press Start again.");
+            InputPermission.OpenSettings();
+        }
     }
 
     private void SaveButton_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
@@ -51,14 +89,14 @@ public partial class MainWindow : Window
         _config.StartImmediatelyOnLaunch = StartImmediatelyCheckBox.IsChecked ?? true;
         _config.ShowNotification = NotificationCheckBox.IsChecked ?? false;
         var launchOnStartup = StartupCheckBox.IsChecked ?? false;
+        _engine.UpdateConfig(_config);
 
         if (!StartupManager.TryApply(launchOnStartup, out var error))
         {
             _config.LaunchOnStartup = StartupManager.IsEnabled();
             StartupCheckBox.IsChecked = _config.LaunchOnStartup;
             ConfigManager.Save(_config);
-            ErrorText.Text = $"Could not update launch on startup: {error}";
-            ErrorText.IsVisible = true;
+            ShowError($"Could not update launch on startup: {error}");
             return;
         }
 

@@ -5,11 +5,17 @@ using Avalonia.Markup.Xaml;
 using System;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using NetPresence.Services;
+using NetPresence.Services.Input;
+using NetPresence.Services.Notifications;
+using NetPresence.Services.Presence;
 
 namespace NetPresence;
 
 public partial class App : Application
 {
+    private readonly PresenceEngine _engine = new();
+
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
@@ -23,11 +29,28 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.ShutdownMode = Avalonia.Controls.ShutdownMode.OnExplicitShutdown;
-            desktop.MainWindow = new MainWindow();
+            desktop.Exit += (_, _) => _engine.Dispose();
+
+            var config = ConfigManager.Load();
+            _engine.UpdateConfig(config);
+            desktop.MainWindow = new MainWindow(_engine, config);
+
+            if (config.ShouldStartRunning())
+                StartOnLaunch();
         }
 
         BuildTrayMenu();
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private void StartOnLaunch()
+    {
+        if (_engine.Start())
+            return;
+
+        NotificationManager.ShowNotification("Net Presence",
+            "Accessibility permission is required to keep presence. Grant it and press Start.");
+        InputPermission.OpenSettings();
     }
 
     [SupportedOSPlatform("macos")]
@@ -85,7 +108,7 @@ public partial class App : Application
     private void CheckNotification_Click(object? sender, System.EventArgs e)
     {
         var currentTime = DateTime.Now.ToString("HH:mm:ss");
-        Services.Notifications.NotificationManager.ShowNotification("Hello World", currentTime);
+        NotificationManager.ShowNotification("Hello World", currentTime);
     }
 
     private void About_Click(object? sender, System.EventArgs e)
