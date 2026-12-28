@@ -13,7 +13,7 @@ public static class ConfigManager
     public static string GetConfigDirectory()
     {
         // Linux:   ~/.config/net-presence/
-        // macOS:   ~/.config/net-presence/
+        // macOS:   ~/Library/Application Support/net-presence/
         // Windows: %APPDATA%\net-presence\
         var configDir = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
         return Path.Combine(configDir, AppName);

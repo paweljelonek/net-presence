@@ -18,7 +18,8 @@ This project draws heavy inspiration from the following open-source projects:
 
 ## Features
 - Built with [Avalonia UI](https://avaloniaui.net/) for cross-platform support (Windows, macOS, Linux).
-- System tray icon with basic context menu.
+- System tray icon with a context menu (Start/Pause, Show window, About, Exit). The icon and tooltip show whether the app is running or paused.
+- Single instance: starting the app again while it is running exits immediately (lock file `net-presence.lock` in the config directory).
 - Keeps you "present" while you are away: when no user input has been detected for the configured idle interval, the app simulates a tiny bit of activity (input is simulated with [SharpHook](https://github.com/TolikPylypchuk/SharpHook)). Modes:
   - **Mouse** – moves the cursor by *Mouse movement (px)* and back (or along a small circle with *Circular mouse movement*),
   - **Keyboard** – presses and releases Shift,
@@ -64,7 +65,7 @@ dotnet test
 ## Configuration
 The application automatically saves user settings to a `config.json` file. Depending on your operating system, the configuration file is securely stored in your user's standard application data directory:
 - **Linux:** `~/.config/net-presence/config.json`
-- **macOS:** `~/.config/net-presence/config.json`
+- **macOS:** `~/Library/Application Support/net-presence/config.json`
 - **Windows:** `%APPDATA%\net-presence\config.json` (usually `C:\Users\<User>\AppData\Roaming\net-presence\config.json`)
 
 Notes:
