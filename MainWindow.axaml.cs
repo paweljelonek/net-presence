@@ -14,12 +14,13 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         _config = ConfigManager.Load();
+        _config.IsRunning = _config.ShouldStartRunning();
         ApplyConfigToUI();
     }
 
     private void ApplyConfigToUI()
     {
-        ModeComboBox.SelectedIndex = _config.Mode;
+        ModeComboBox.SelectedIndex = (int)_config.Mode;
         IntervalNumeric.Value = _config.IdleIntervalSeconds;
         PixelsNumeric.Value = _config.MousePixels;
         CircularCheckBox.IsChecked = _config.CircularMouseMovement;
@@ -43,7 +44,7 @@ public partial class MainWindow : Window
 
     private void SaveButton_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        _config.Mode = ModeComboBox.SelectedIndex;
+        _config.Mode = (PresenceMode)ModeComboBox.SelectedIndex;
         _config.IdleIntervalSeconds = (int)(IntervalNumeric.Value ?? 60);
         _config.MousePixels = (int)(PixelsNumeric.Value ?? 1);
         _config.CircularMouseMovement = CircularCheckBox.IsChecked ?? false;

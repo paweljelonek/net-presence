@@ -56,5 +56,9 @@ The application automatically saves user settings to a `config.json` file. Depen
 - **macOS:** `~/.config/net-presence/config.json`
 - **Windows:** `%APPDATA%\net-presence\config.json` (usually `C:\Users\<User>\AppData\Roaming\net-presence\config.json`)
 
+Notes:
+- `mode` is stored as a string: `mouse`, `keyboard`, `both` or `scroll` (numeric values from older versions are still accepted).
+- On launch the app starts running if `start_immediately_on_launch` is `true`; otherwise it restores the last state saved in `is_running`.
+
 ## License
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
