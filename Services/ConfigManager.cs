@@ -19,8 +19,7 @@ public static class ConfigManager
         return Path.Combine(configDir, AppName);
     }
 
-    public static AppConfig Load()
-        => Load(Path.Combine(GetConfigDirectory(), ConfigFileName));
+    public static string GetConfigPath() => Path.Combine(GetConfigDirectory(), ConfigFileName);
 
     public static AppConfig Load(string configPath)
     {
@@ -37,9 +36,6 @@ public static class ConfigManager
             return new AppConfig();
         }
     }
-
-    public static void Save(AppConfig config)
-        => Save(config, Path.Combine(GetConfigDirectory(), ConfigFileName));
 
     public static void Save(AppConfig config, string configPath)
     {

@@ -14,25 +14,25 @@ public sealed class PresenceEngine : IDisposable
     private readonly IIdleTimeStrategy _idleTime;
     private readonly IInputSimulator _input;
     private readonly TimeProvider _timeProvider;
-    private readonly Func<bool> _hasInputPermission;
-    private readonly Action<string, string> _notify;
+    private readonly IInputPermission _inputPermission;
+    private readonly INotificationService _notifications;
     private readonly object _lock = new();
 
     private ITimer? _timer;
     private Settings _settings = Settings.From(new AppConfig());
 
     public PresenceEngine(
-        IIdleTimeStrategy? idleTime = null,
-        IInputSimulator? input = null,
-        TimeProvider? timeProvider = null,
-        Func<bool>? hasInputPermission = null,
-        Action<string, string>? notify = null)
+        IIdleTimeStrategy idleTime,
+        IInputSimulator input,
+        TimeProvider timeProvider,
+        IInputPermission inputPermission,
+        INotificationService notifications)
     {
-        _idleTime = idleTime ?? IdleTimeManager.Strategy;
-        _input = input ?? new SharpHookInputSimulator();
-        _timeProvider = timeProvider ?? TimeProvider.System;
-        _hasInputPermission = hasInputPermission ?? InputPermission.IsGranted;
-        _notify = notify ?? NotificationManager.ShowNotification;
+        _idleTime = idleTime;
+        _input = input;
+        _timeProvider = timeProvider;
+        _inputPermission = inputPermission;
+        _notifications = notifications;
     }
 
     public bool IsRunning
@@ -58,7 +58,7 @@ public sealed class PresenceEngine : IDisposable
     // Returns false when the OS does not allow simulating input (macOS Accessibility)
     public bool Start()
     {
-        if (!_hasInputPermission())
+        if (!_inputPermission.IsGranted())
             return false;
 
         lock (_lock)
@@ -87,10 +87,15 @@ public sealed class PresenceEngine : IDisposable
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    // Silent stop: no StateChanged, so shutting down does not persist is_running = false.
+    // The input simulator is owned (and disposed) by the DI container.
     public void Dispose()
     {
-        Stop();
-        (_input as IDisposable)?.Dispose();
+        lock (_lock)
+        {
+            _timer?.Dispose();
+            _timer = null;
+        }
     }
 
     private void Tick()
@@ -111,7 +116,7 @@ public sealed class PresenceEngine : IDisposable
         ActionPerformed?.Invoke(this, settings.Mode);
 
         if (settings.ShowNotification)
-            _notify("Net Presence", $"Presence kept ({settings.Mode.ToString().ToLowerInvariant()}) at {_timeProvider.GetLocalNow():HH:mm:ss}");
+            _notifications.ShowNotification("Net Presence", $"Presence kept ({settings.Mode.ToString().ToLowerInvariant()}) at {_timeProvider.GetLocalNow():HH:mm:ss}");
     }
 
     private void Perform(Settings settings)

@@ -39,6 +39,11 @@ This project draws heavy inspiration from the following open-source projects:
 - **Linux (Wayland)** – there is no portable way to read the idle time, so the app acts on every interval regardless of user activity. Input simulation may require access to `/dev/uinput`.
 - **Linux (X11)** – install `libxss1` (Debian/Ubuntu) or `libXScrnSaver` (Fedora) for idle detection.
 
+## Architecture
+- **MVVM** – `ViewModels/MainWindowViewModel` (CommunityToolkit.Mvvm) holds the settings window logic; `MainWindow.axaml` uses compiled bindings and the code-behind only hides the window.
+- **Dependency injection** – all services are registered in `Services/ServiceCollectionExtensions.AddNetPresence()` (Microsoft.Extensions.DependencyInjection). Platform-specific strategies (notifications, launch at startup, idle time) are chosen there once.
+- **Core** – `PresenceEngine` runs the idle check timer and performs the presence actions; the tray menu and the settings window both observe its `StateChanged` event.
+
 ## Getting Started
 
 ### Prerequisites
