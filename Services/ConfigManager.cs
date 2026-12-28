@@ -48,6 +48,10 @@ public static class ConfigManager
             Directory.CreateDirectory(dir);
 
         var json = JsonSerializer.Serialize(config, new JsonSerializerOptions { WriteIndented = true });
-        File.WriteAllText(configPath, json);
+
+        // Write to a temp file first so a crash mid-write never leaves a truncated config
+        var tempPath = configPath + ".tmp";
+        File.WriteAllText(tempPath, json);
+        File.Move(tempPath, configPath, overwrite: true);
     }
 }

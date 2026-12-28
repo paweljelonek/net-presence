@@ -23,6 +23,8 @@ This project draws heavy inspiration from the following open-source projects:
   - **macOS** – LaunchAgent plist: `~/Library/LaunchAgents/dev.jazzcat.net-presence.plist`
   - **Windows** – Registry key: `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`
   - **Linux** – XDG autostart entry: `~/.config/autostart/net-presence.desktop`
+  - The checkbox reflects the actual system state; if the entry cannot be written, an error is shown in the settings window.
+- Native notifications (macOS `osascript`, Windows PowerShell balloon tip, Linux `notify-send`). On Linux, install `libnotify` (`notify-send`) to see them; if it is missing, notifications are skipped without crashing the app.
 - Extensible, minimalistic base setup.
 
 ## Getting Started

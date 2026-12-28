@@ -64,3 +64,16 @@ public class NotificationStrategyTests
         Assert.Equal(1, fakeRunner.RunCount);
     }
 }
+
+public class ProcessRunnerTests
+{
+    [Fact]
+    public void Run_WhenExecutableDoesNotExist_DoesNotThrow()
+    {
+        var runner = new ProcessRunner();
+
+        var ex = Record.Exception(() => runner.Run("net-presence-nonexistent-binary-1f3a", "arg"));
+
+        Assert.Null(ex);
+    }
+}

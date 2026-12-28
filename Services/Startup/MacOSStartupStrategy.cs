@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Runtime.Versioning;
+using System.Security;
 
 namespace NetPresence.Services.Startup;
 
@@ -31,7 +32,7 @@ public class MacOSStartupStrategy : IStartupStrategy
                 <string>{Label}</string>
                 <key>ProgramArguments</key>
                 <array>
-                    <string>{executablePath}</string>
+                    <string>{SecurityElement.Escape(executablePath)}</string>
                 </array>
                 <key>RunAtLoad</key>
                 <true/>
