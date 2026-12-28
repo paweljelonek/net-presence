@@ -2,15 +2,23 @@ name: Tests
 
 on:
   push:
+    branches: ['**'] # tag pushes run tests through release.yml
   workflow_call:
 
 jobs:
   test:
-    name: Run xUnit Tests
-    runs-on: ubuntu-latest
+    name: Run xUnit Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # MinVer needs tags and history
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
