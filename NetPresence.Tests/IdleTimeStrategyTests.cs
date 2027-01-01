@@ -1,4 +1,6 @@
 using System;
+using Microsoft.Extensions.DependencyInjection;
+using NetPresence.Services;
 using NetPresence.Services.Idle;
 using Xunit;
 
@@ -8,10 +10,13 @@ public class IdleTimeStrategyTests
 {
     // Runs against the real OS API; on a headless CI runner it must fall back to null instead of throwing
     [Fact]
-    public void IdleTimeManager_GetIdleTime_DoesNotThrowAndIsNotNegative()
+    public void PlatformStrategy_GetIdleTime_DoesNotThrowAndIsNotNegative()
     {
+        using var services = new ServiceCollection().AddNetPresence().BuildServiceProvider();
+        var strategy = services.GetRequiredService<IIdleTimeStrategy>();
+
         TimeSpan? idle = null;
-        var ex = Record.Exception(() => idle = IdleTimeManager.GetIdleTime());
+        var ex = Record.Exception(() => idle = strategy.GetIdleTime());
 
         Assert.Null(ex);
         if (idle is { } value)

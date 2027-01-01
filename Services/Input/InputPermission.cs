@@ -7,17 +7,24 @@ namespace NetPresence.Services.Input;
 
 // macOS ignores synthetic input from apps without the Accessibility permission;
 // other platforms need no extra permission.
-public static class InputPermission
+public class InputPermission : IInputPermission
 {
     private const string AccessibilitySettingsUrl =
         "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility";
 
-    public static bool IsGranted() => !OperatingSystem.IsMacOS() || AXIsProcessTrusted();
+    private readonly IProcessRunner _processRunner;
 
-    public static void OpenSettings()
+    public InputPermission(IProcessRunner processRunner)
+    {
+        _processRunner = processRunner;
+    }
+
+    public bool IsGranted() => !OperatingSystem.IsMacOS() || AXIsProcessTrusted();
+
+    public void OpenSettings()
     {
         if (OperatingSystem.IsMacOS())
-            new ProcessRunner().Run("open", AccessibilitySettingsUrl);
+            _processRunner.Run("open", AccessibilitySettingsUrl);
     }
 
     [SupportedOSPlatform("macos")]

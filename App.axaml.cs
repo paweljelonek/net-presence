@@ -7,16 +7,21 @@ using Avalonia.Threading;
 using System;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using Microsoft.Extensions.DependencyInjection;
+using NetPresence.Models;
 using NetPresence.Services;
 using NetPresence.Services.Input;
 using NetPresence.Services.Notifications;
 using NetPresence.Services.Presence;
+using NetPresence.ViewModels;
 
 namespace NetPresence;
 
 public partial class App : Application
 {
-    private readonly PresenceEngine _engine = new();
+    private readonly ServiceProvider _services = new ServiceCollection().AddNetPresence().BuildServiceProvider();
+    private PresenceEngine _engine = null!;
+    private INotificationService _notifications = null!;
     private readonly WindowIcon _runningIcon = LoadIcon("icon.ico");
     private readonly WindowIcon _pausedIcon = LoadIcon("icon-paused.ico");
     private TrayIcon? _trayIcon;
@@ -32,14 +37,17 @@ public partial class App : Application
         if (OperatingSystem.IsMacOS())
             HideDockIcon();
 
+        _engine = _services.GetRequiredService<PresenceEngine>();
+        _notifications = _services.GetRequiredService<INotificationService>();
+
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.ShutdownMode = Avalonia.Controls.ShutdownMode.OnExplicitShutdown;
-            desktop.Exit += (_, _) => _engine.Dispose();
+            desktop.Exit += (_, _) => _services.Dispose();
 
-            var config = ConfigManager.Load();
+            var config = _services.GetRequiredService<AppConfig>();
             _engine.UpdateConfig(config);
-            desktop.MainWindow = new MainWindow(_engine, config);
+            desktop.MainWindow = new MainWindow { DataContext = _services.GetRequiredService<MainWindowViewModel>() };
 
             if (config.ShouldStartRunning())
                 StartEngine();
@@ -57,9 +65,9 @@ public partial class App : Application
         if (_engine.Start())
             return;
 
-        NotificationManager.ShowNotification("Net Presence",
+        _notifications.ShowNotification("Net Presence",
             "Accessibility permission is required to keep presence. Grant it and press Start.");
-        InputPermission.OpenSettings();
+        _services.GetRequiredService<IInputPermission>().OpenSettings();
     }
 
     [SupportedOSPlatform("macos")]
@@ -143,7 +151,7 @@ public partial class App : Application
     private void CheckNotification_Click(object? sender, System.EventArgs e)
     {
         var currentTime = DateTime.Now.ToString("HH:mm:ss");
-        NotificationManager.ShowNotification("Hello World", currentTime);
+        _notifications.ShowNotification("Hello World", currentTime);
     }
 
     private void About_Click(object? sender, System.EventArgs e)

@@ -5,6 +5,7 @@ using Microsoft.Extensions.Time.Testing;
 using NetPresence.Models;
 using NetPresence.Services.Idle;
 using NetPresence.Services.Input;
+using NetPresence.Services.Notifications;
 using NetPresence.Services.Presence;
 using Xunit;
 
@@ -28,20 +29,34 @@ public class FakeInputSimulator : IInputSimulator
     public void Scroll() => Scrolls++;
 }
 
+public class FakeInputPermission : IInputPermission
+{
+    public bool Granted { get; set; } = true;
+    public int OpenSettingsCalls { get; private set; }
+
+    public bool IsGranted() => Granted;
+    public void OpenSettings() => OpenSettingsCalls++;
+}
+
+public class FakeNotificationService : INotificationService
+{
+    public List<(string Title, string Message)> Notifications { get; } = new();
+
+    public void ShowNotification(string title, string message) => Notifications.Add((title, message));
+}
+
 public class PresenceEngineTests : IDisposable
 {
     private readonly FakeIdleTimeStrategy _idle = new();
     private readonly FakeInputSimulator _input = new();
     private readonly FakeTimeProvider _time = new();
-    private readonly List<(string Title, string Message)> _notifications = new();
-    private bool _hasPermission = true;
+    private readonly FakeInputPermission _permission = new();
+    private readonly FakeNotificationService _notificationService = new();
     private readonly PresenceEngine _engine;
 
     public PresenceEngineTests()
     {
-        _engine = new PresenceEngine(_idle, _input, _time,
-            hasInputPermission: () => _hasPermission,
-            notify: (title, message) => _notifications.Add((title, message)));
+        _engine = new PresenceEngine(_idle, _input, _time, _permission, _notificationService);
         _engine.UpdateConfig(new AppConfig { IdleIntervalSeconds = 60 });
     }
 
@@ -70,7 +85,7 @@ public class PresenceEngineTests : IDisposable
     [Fact]
     public void Start_WithoutPermission_ReturnsFalseAndDoesNotStart()
     {
-        _hasPermission = false;
+        _permission.Granted = false;
 
         Assert.False(_engine.Start());
         Assert.False(_engine.IsRunning);
@@ -112,6 +127,21 @@ public class PresenceEngineTests : IDisposable
         _engine.Stop();
 
         Assert.Equal(0, raised);
+    }
+
+    [Fact]
+    public void Dispose_StopsSilently()
+    {
+        _engine.Start();
+        var raised = 0;
+        _engine.StateChanged += (_, _) => raised++;
+
+        _engine.Dispose();
+        AdvanceSeconds(300);
+
+        Assert.False(_engine.IsRunning);
+        Assert.Equal(0, raised);
+        Assert.Empty(_input.MouseMoves);
     }
 
     // ── Idle detection ──────────────────────────────────────────────────────
@@ -267,7 +297,7 @@ public class PresenceEngineTests : IDisposable
 
         AdvanceSeconds(60);
 
-        var notification = Assert.Single(_notifications);
+        var notification = Assert.Single(_notificationService.Notifications);
         Assert.Equal("Net Presence", notification.Title);
         Assert.Contains("mouse", notification.Message);
     }
@@ -279,6 +309,6 @@ public class PresenceEngineTests : IDisposable
 
         AdvanceSeconds(60);
 
-        Assert.Empty(_notifications);
+        Assert.Empty(_notificationService.Notifications);
     }
 }
