@@ -5,5 +5,7 @@ namespace NetPresence.Services;
 public interface IConfigStore
 {
     AppConfig Load();
-    void Save(AppConfig config);
+
+    // Returns false with a user-facing error when the file cannot be written
+    bool TrySave(AppConfig config, out string? error);
 }

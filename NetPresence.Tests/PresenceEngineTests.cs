@@ -15,7 +15,10 @@ public class FakeIdleTimeStrategy : IIdleTimeStrategy
 {
     public TimeSpan? IdleTime { get; set; } = TimeSpan.FromHours(1);
 
-    public TimeSpan? GetIdleTime() => IdleTime;
+    // When set, replaces the constant IdleTime
+    public Func<TimeSpan?>? Source { get; set; }
+
+    public TimeSpan? GetIdleTime() => Source is null ? IdleTime : Source();
 }
 
 public class FakeInputSimulator : IInputSimulator
@@ -23,9 +26,15 @@ public class FakeInputSimulator : IInputSimulator
     public List<(int Dx, int Dy)> MouseMoves { get; } = new();
     public int KeyPresses { get; private set; }
     public int Scrolls { get; private set; }
+    public Exception? ThrowOnPressKey { get; set; }
 
     public void MoveMouse(int dx, int dy) => MouseMoves.Add((dx, dy));
-    public void PressKey() => KeyPresses++;
+    public void PressKey()
+    {
+        if (ThrowOnPressKey is not null) throw ThrowOnPressKey;
+        KeyPresses++;
+    }
+
     public void Scroll() => Scrolls++;
 }
 
@@ -62,7 +71,12 @@ public class PresenceEngineTests : IDisposable
 
     public void Dispose() => _engine.Dispose();
 
-    private void AdvanceSeconds(int seconds) => _time.Advance(TimeSpan.FromSeconds(seconds));
+    // Small steps: within one Advance call, timer callbacks already see the final time
+    private void AdvanceSeconds(int seconds)
+    {
+        for (var i = 0; i < seconds * 10; i++)
+            _time.Advance(TimeSpan.FromMilliseconds(100));
+    }
 
     // ── Start / Stop ────────────────────────────────────────────────────────
 
@@ -191,6 +205,74 @@ public class PresenceEngineTests : IDisposable
         AdvanceSeconds(59);
 
         Assert.Empty(_input.MouseMoves);
+    }
+
+    [Fact]
+    public void Tick_WhenOwnInputResetsIdleTime_StillActsEveryInterval()
+    {
+        // Like a real OS: simulated input counts as user input and is registered a moment after the tick
+        var lastInput = _time.GetUtcNow();
+        _idle.Source = () => _time.GetUtcNow() - lastInput;
+        var actions = new List<DateTimeOffset>();
+        _engine.ActionPerformed += (_, _) =>
+        {
+            actions.Add(_time.GetUtcNow());
+            lastInput = _time.GetUtcNow() + TimeSpan.FromMilliseconds(20);
+        };
+        _engine.Start();
+
+        AdvanceSeconds(605);
+
+        Assert.Equal(10, actions.Count);
+        Assert.All(actions.Zip(actions.Skip(1), (a, b) => b - a),
+            gap => Assert.InRange(gap, TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(60.5)));
+    }
+
+    [Fact]
+    public void Tick_AfterUserActivity_ActsOneIntervalAfterLastInput()
+    {
+        var start = _time.GetUtcNow();
+        var lastInput = start + TimeSpan.FromSeconds(50);
+        _idle.Source = () => _time.GetUtcNow() - lastInput;
+        DateTimeOffset? action = null;
+        _engine.ActionPerformed += (_, _) => action ??= _time.GetUtcNow();
+        _engine.Start();
+
+        AdvanceSeconds(115);
+
+        Assert.Equal(TimeSpan.FromSeconds(110), action - start);
+    }
+
+    [Fact]
+    public void Tick_WhenActionThrows_KeepsRunningAndRetries()
+    {
+        _engine.UpdateConfig(new AppConfig { Mode = PresenceMode.Keyboard });
+        _input.ThrowOnPressKey = new DllNotFoundException("uiohook");
+        _engine.Start();
+
+        AdvanceSeconds(60);
+        Assert.True(_engine.IsRunning);
+
+        _input.ThrowOnPressKey = null;
+        AdvanceSeconds(60);
+        Assert.Equal(1, _input.KeyPresses);
+    }
+
+    [Fact]
+    public void Stop_DuringAction_DoesNotRearmTimer()
+    {
+        var actions = 0;
+        _engine.ActionPerformed += (_, _) =>
+        {
+            actions++;
+            _engine.Stop();
+        };
+        _engine.Start();
+
+        AdvanceSeconds(300);
+
+        Assert.False(_engine.IsRunning);
+        Assert.Equal(1, actions);
     }
 
     // ── Modes ───────────────────────────────────────────────────────────────

@@ -92,6 +92,7 @@ The application automatically saves user settings to a `config.json` file. Depen
 Notes:
 - `mode` is stored as a string: `mouse`, `keyboard`, `both` or `scroll` (numeric values from older versions are still accepted).
 - On launch the app starts running if `start_immediately_on_launch` is `true`; otherwise it restores the last state saved in `is_running`.
+- Out-of-range values are corrected on load. If the file cannot be parsed, the app starts with defaults and keeps a copy as `config.json.bak`.
 
 ## License
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
