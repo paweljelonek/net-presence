@@ -1,4 +1,6 @@
 using System;
+using System.IO;
+using System.Security;
 
 namespace NetPresence.Services.Startup;
 
@@ -24,5 +26,21 @@ public static class StartupManager
             _strategy.Enable(exePath);
         else
             _strategy.Disable();
+    }
+
+    public static bool TryApply(bool enable, out string? error)
+    {
+        try
+        {
+            Apply(enable);
+            error = null;
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
+                                       or SecurityException or InvalidOperationException)
+        {
+            error = ex.Message;
+            return false;
+        }
     }
 }

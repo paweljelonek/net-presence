@@ -25,7 +25,8 @@ public partial class MainWindow : Window
         CircularCheckBox.IsChecked = _config.CircularMouseMovement;
         StartImmediatelyCheckBox.IsChecked = _config.StartImmediatelyOnLaunch;
         NotificationCheckBox.IsChecked = _config.ShowNotification;
-        StartupCheckBox.IsChecked = _config.LaunchOnStartup;
+        StartupCheckBox.IsChecked = StartupManager.IsEnabled();
+        ErrorText.IsVisible = false;
         _isRunning = _config.IsRunning;
         StartButton.Content = _isRunning ? "Pause" : "Start";
         StatusText.Text = _isRunning ? "Status: running" : "Status: stopped";
@@ -48,10 +49,20 @@ public partial class MainWindow : Window
         _config.CircularMouseMovement = CircularCheckBox.IsChecked ?? false;
         _config.StartImmediatelyOnLaunch = StartImmediatelyCheckBox.IsChecked ?? true;
         _config.ShowNotification = NotificationCheckBox.IsChecked ?? false;
-        _config.LaunchOnStartup = StartupCheckBox.IsChecked ?? false;
+        var launchOnStartup = StartupCheckBox.IsChecked ?? false;
 
+        if (!StartupManager.TryApply(launchOnStartup, out var error))
+        {
+            _config.LaunchOnStartup = StartupManager.IsEnabled();
+            StartupCheckBox.IsChecked = _config.LaunchOnStartup;
+            ConfigManager.Save(_config);
+            ErrorText.Text = $"Could not update launch on startup: {error}";
+            ErrorText.IsVisible = true;
+            return;
+        }
+
+        _config.LaunchOnStartup = launchOnStartup;
         ConfigManager.Save(_config);
-        StartupManager.Apply(_config.LaunchOnStartup);
         this.Hide();
     }
 

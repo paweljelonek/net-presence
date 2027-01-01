@@ -155,6 +155,27 @@ public class ConfigManagerTests : IDisposable
         Assert.NotNull(parsed);
     }
 
+    [Fact]
+    public void Save_DoesNotLeaveTempFileBehind()
+    {
+        ConfigManager.Save(new AppConfig(), _testConfigPath);
+
+        Assert.False(File.Exists(_testConfigPath + ".tmp"));
+        Assert.Single(Directory.GetFiles(_testDir));
+    }
+
+    [Fact]
+    public void Save_WhenStaleTempFileExists_ReplacesIt()
+    {
+        Directory.CreateDirectory(_testDir);
+        File.WriteAllText(_testConfigPath + ".tmp", "garbage");
+
+        ConfigManager.Save(new AppConfig { IdleIntervalSeconds = 42 }, _testConfigPath);
+
+        Assert.False(File.Exists(_testConfigPath + ".tmp"));
+        Assert.Equal(42, ConfigManager.Load(_testConfigPath).IdleIntervalSeconds);
+    }
+
     // ── Round-trip (Save → Load) ────────────────────────────────────────────
 
     [Fact]

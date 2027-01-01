@@ -22,13 +22,26 @@ public class LinuxStartupStrategy : IStartupStrategy
             [Desktop Entry]
             Type=Application
             Name=Net Presence
-            Exec={executablePath}
+            Exec={QuoteExecArgument(executablePath)}
             Hidden=false
             NoDisplay=false
             X-GNOME-Autostart-enabled=true
             """;
 
         File.WriteAllText(path, content);
+    }
+
+    // Desktop Entry spec: quote the argument, escape reserved characters inside quotes,
+    // then apply the string-level backslash escape; '%' is a field code prefix.
+    private static string QuoteExecArgument(string value)
+    {
+        var quoted = value
+            .Replace("\\", "\\\\")
+            .Replace("\"", "\\\"")
+            .Replace("`", "\\`")
+            .Replace("$", "\\$");
+
+        return "\"" + quoted.Replace("\\", "\\\\").Replace("%", "%%") + "\"";
     }
 
     public void Disable()

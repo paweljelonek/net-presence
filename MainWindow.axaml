@@ -36,6 +36,7 @@
 
         <!-- Status -->
         <TextBlock x:Name="StatusText" Text="Status: stopped" Opacity="0.6" Margin="0,10,0,10"/>
+        <TextBlock x:Name="ErrorText" IsVisible="False" Foreground="#D13438" TextWrapping="Wrap"/>
 
         <Separator Height="1" Background="{DynamicResource SystemControlForegroundBaseMediumBrush}" Margin="0,5"/>
 

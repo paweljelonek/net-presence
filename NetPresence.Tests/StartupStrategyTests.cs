@@ -93,6 +93,15 @@ public class MacOSStartupStrategyTests : IDisposable
         Assert.Contains("/new/path", content);
         Assert.DoesNotContain("/old/path", content);
     }
+
+    [Fact]
+    public void Enable_PathWithXmlSpecialCharacters_IsEscaped()
+    {
+        _strategy.Enable("/Applications/Tom & Jerry <dev>/net-presence");
+
+        var content = File.ReadAllText(_strategy.PlistPath);
+        Assert.Contains("<string>/Applications/Tom &amp; Jerry &lt;dev&gt;/net-presence</string>", content);
+    }
 }
 
 public class LinuxStartupStrategyTests : IDisposable
@@ -131,7 +140,7 @@ public class LinuxStartupStrategyTests : IDisposable
         _strategy.Enable(exePath);
 
         var content = File.ReadAllText(_strategy.DesktopFilePath);
-        Assert.Contains($"Exec={exePath}", content);
+        Assert.Contains($"Exec=\"{exePath}\"", content);
     }
 
     [Fact]
@@ -180,8 +189,35 @@ public class LinuxStartupStrategyTests : IDisposable
         _strategy.Enable("/new/path");
 
         var content = File.ReadAllText(_strategy.DesktopFilePath);
-        Assert.Contains("Exec=/new/path", content);
-        Assert.DoesNotContain("Exec=/old/path", content);
+        Assert.Contains("Exec=\"/new/path\"", content);
+        Assert.DoesNotContain("/old/path", content);
+    }
+
+    [Fact]
+    public void Enable_PathWithSpaces_IsQuoted()
+    {
+        _strategy.Enable("/home/user/My Apps/net-presence");
+
+        var content = File.ReadAllText(_strategy.DesktopFilePath);
+        Assert.Contains("Exec=\"/home/user/My Apps/net-presence\"", content);
+    }
+
+    [Fact]
+    public void Enable_PathWithReservedCharacters_IsEscaped()
+    {
+        _strategy.Enable("/opt/a\"b$c`d%e");
+
+        var content = File.ReadAllText(_strategy.DesktopFilePath);
+        Assert.Contains("Exec=\"/opt/a\\\\\"b\\\\$c\\\\`d%%e\"", content);
+    }
+
+    [Fact]
+    public void Enable_PathWithBackslash_UsesFourBackslashes()
+    {
+        _strategy.Enable("/opt/a\\b");
+
+        var content = File.ReadAllText(_strategy.DesktopFilePath);
+        Assert.Contains("Exec=\"/opt/a\\\\\\\\b\"", content);
     }
 }
 
