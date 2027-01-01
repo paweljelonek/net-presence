@@ -5,7 +5,7 @@ The builds include the components listed below, each under its own license.
 
 Component                                  Version        License
 -----------------------------------------  -------------  ------------
-.NET runtime, Microsoft.Extensions.*       8.0            MIT
+.NET runtime, Microsoft.Extensions.*       10.0           MIT
 Avalonia                                   12.0.2         MIT
 ANGLE (Windows builds only)                2.1.25547      BSD-3-Clause
 CommunityToolkit.Mvvm                      8.4.2          MIT
