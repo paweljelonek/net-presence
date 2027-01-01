@@ -19,6 +19,12 @@ This project draws heavy inspiration from the following open-source projects:
 ## Features
 - Built with [Avalonia UI](https://avaloniaui.net/) for cross-platform support (Windows, macOS, Linux).
 - System tray icon with basic context menu.
+- Keeps you "present" while you are away: when no user input has been detected for the configured idle interval, the app simulates a tiny bit of activity (input is simulated with [SharpHook](https://github.com/TolikPylypchuk/SharpHook)). Modes:
+  - **Mouse** – moves the cursor by *Mouse movement (px)* and back (or along a small circle with *Circular mouse movement*),
+  - **Keyboard** – presses and releases Shift,
+  - **Both** – mouse and keyboard,
+  - **Scroll** – scrolls one notch down and back up.
+- Idle time detection: Windows `GetLastInputInfo`, macOS CoreGraphics, Linux X11 (XScreenSaver extension, `libXss`).
 - Launch at system startup (configurable via the settings window):
   - **macOS** – LaunchAgent plist: `~/Library/LaunchAgents/dev.jazzcat.net-presence.plist`
   - **Windows** – Registry key: `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`
@@ -26,6 +32,11 @@ This project draws heavy inspiration from the following open-source projects:
   - The checkbox reflects the actual system state; if the entry cannot be written, an error is shown in the settings window.
 - Native notifications (macOS `osascript`, Windows PowerShell balloon tip, Linux `notify-send`). On Linux, install `libnotify` (`notify-send`) to see them; if it is missing, notifications are skipped without crashing the app.
 - Extensible, minimalistic base setup.
+
+## Platform notes
+- **macOS** – simulating input requires the **Accessibility** permission (System Settings → Privacy & Security → Accessibility). The app checks it before starting and opens the settings pane if it is missing. When running via `dotnet run`, the permission has to be granted to your terminal app.
+- **Linux (Wayland)** – there is no portable way to read the idle time, so the app acts on every interval regardless of user activity. Input simulation may require access to `/dev/uinput`.
+- **Linux (X11)** – install `libxss1` (Debian/Ubuntu) or `libXScrnSaver` (Fedora) for idle detection.
 
 ## Getting Started
 
