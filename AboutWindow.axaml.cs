@@ -14,9 +14,11 @@ public partial class AboutWindow : Window
 
     private void SetInfo()
     {
-        var version = Assembly.GetExecutingAssembly().GetName().Version;
+        // Informational version is the full SemVer from MinVer, e.g. 0.2.0 or 0.2.1-alpha.0.3+<commit>
+        var version = Assembly.GetExecutingAssembly()
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
         VersionText.Text = version != null
-            ? $"Version {version.Major}.{version.Minor}.{version.Build}"
+            ? $"Version {version.Split('+')[0]}"
             : "unknown build";
 
         string platform;

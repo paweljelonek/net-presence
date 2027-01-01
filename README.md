@@ -55,6 +55,22 @@ To build a release version:
 dotnet build -c Release
 ```
 
+### Packaging
+- Self-contained single-file build (Windows / Linux):
+  ```bash
+  dotnet publish NetPresence.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+  ```
+- macOS app bundle (`Net Presence.app`, tray-only via `LSUIElement`, ad-hoc signed):
+  ```bash
+  ./packaging/macos/build-app.sh osx-arm64 0.1.0
+  ```
+
+## Releases
+Pushing a tag like `v0.1.0` runs the tests on all platforms and publishes a GitHub pre-release with builds for `win-x64`, `linux-x64`, `osx-arm64` and `osx-x64`. The app version (shown in *About*) is derived from git tags by [MinVer](https://github.com/adamralph/minver).
+
+> [!NOTE]
+> macOS builds are not notarized. After downloading, remove the quarantine flag: `xattr -dr com.apple.quarantine "Net Presence.app"`. Because the bundle is only ad-hoc signed, the Accessibility permission may need to be granted again after updating.
+
 ## Testing
 
 To run the unit tests:
