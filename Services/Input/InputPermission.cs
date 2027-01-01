@@ -24,7 +24,7 @@ public class InputPermission : IInputPermission
     public void OpenSettings()
     {
         if (OperatingSystem.IsMacOS())
-            _processRunner.Run("open", AccessibilitySettingsUrl);
+            _processRunner.Run("/usr/bin/open", AccessibilitySettingsUrl);
     }
 
     [SupportedOSPlatform("macos")]

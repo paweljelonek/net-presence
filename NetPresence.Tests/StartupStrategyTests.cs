@@ -202,6 +202,16 @@ public class LinuxStartupStrategyTests : IDisposable
         Assert.Contains("Exec=\"/home/user/My Apps/net-presence\"", content);
     }
 
+    [Theory]
+    [InlineData("/opt/a\nHidden=true/net-presence")]
+    [InlineData("/opt/a\rb/net-presence")]
+    public void Enable_PathWithControlCharacters_ThrowsAndWritesNothing(string path)
+    {
+        Assert.Throws<InvalidOperationException>(() => _strategy.Enable(path));
+
+        Assert.False(_strategy.IsEnabled());
+    }
+
     [Fact]
     public void Enable_PathWithReservedCharacters_IsEscaped()
     {

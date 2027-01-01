@@ -1,3 +1,5 @@
+using System;
+using System.IO;
 using System.Runtime.Versioning;
 
 namespace NetPresence.Services.Notifications;
@@ -5,6 +7,9 @@ namespace NetPresence.Services.Notifications;
 [SupportedOSPlatform("windows")]
 public class WindowsNotificationStrategy : INotificationStrategy
 {
+    private static readonly string PowerShellPath =
+        Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
+
     private readonly IProcessRunner _processRunner;
 
     public WindowsNotificationStrategy(IProcessRunner? processRunner = null)
@@ -27,6 +32,6 @@ public class WindowsNotificationStrategy : INotificationStrategy
                         $"Start-Sleep -Seconds 1; " +
                         $"$notification.Dispose();";
 
-        _processRunner.Run("powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", psCommand);
+        _processRunner.Run(PowerShellPath, "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", psCommand);
     }
 }

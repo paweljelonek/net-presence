@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 
 namespace NetPresence.Services.Startup;
 
@@ -13,6 +14,10 @@ public class LinuxStartupStrategy : IStartupStrategy
 
     public void Enable(string executablePath)
     {
+        // A line break would end the Exec entry and let the rest of the path add its own keys
+        if (executablePath.Any(char.IsControl))
+            throw new InvalidOperationException("The application path contains control characters.");
+
         var path = GetDesktopFilePath();
         var dir = Path.GetDirectoryName(path)!;
         if (!Directory.Exists(dir))
