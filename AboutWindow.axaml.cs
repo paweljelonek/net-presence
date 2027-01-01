@@ -32,6 +32,11 @@ public partial class AboutWindow : Window
         PlatformText.Text = $"Platform: {platform}";
     }
 
+    private void Licenses_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        new LicensesWindow().ShowDialog(this);
+    }
+
     private void Close_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         Close();

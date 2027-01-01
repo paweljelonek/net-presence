@@ -7,6 +7,8 @@
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <!-- Version comes from git tags like v0.1.0 (MinVer) -->
     <MinVerTagPrefix>v</MinVerTagPrefix>
+    <Authors>Paweł Jelonek, pazurkota</Authors>
+    <Copyright>© 2026 Paweł Jelonek and pazurkota</Copyright>
   </PropertyGroup>
 
   <ItemGroup>
@@ -35,5 +37,12 @@
 
   <ItemGroup>
     <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+
+  <!-- License texts: embedded for the Licenses window and shipped as files next to the app -->
+  <ItemGroup>
+    <LicenseFile Include="LICENSE;licenses\*.txt" />
+    <EmbeddedResource Include="@(LicenseFile)" LogicalName="licenses/%(Filename)%(Extension)" />
+    <Content Include="@(LicenseFile)" Link="licenses\%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 </Project>

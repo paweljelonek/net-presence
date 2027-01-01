@@ -2,7 +2,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="NetPresence.AboutWindow"
         Title="About NetPresence"
-        Width="340" Height="220"
+        Width="380"
+        SizeToContent="Height"
         CanResize="False"
         WindowStartupLocation="CenterScreen"
         ShowInTaskbar="False">
@@ -14,8 +15,13 @@
         <Separator Margin="0,12,0,12" />
         <TextBlock Text="A cross-platform keep presence tool (skip work safely)." TextWrapping="Wrap" />
         <TextBlock Text="© 2026 Paweł Jelonek and pazurkota" Foreground="Gray" Margin="0,8,0,0" />
-        <Button Content="Close" HorizontalAlignment="Right" Margin="0,16,0,0"
-                Click="Close_Click" />
+        <TextBlock Text="Free software, licensed under the MIT License." Foreground="Gray" TextWrapping="Wrap" />
+        <HyperlinkButton Content="github.com/paweljelonek/net-presence" Padding="0"
+                         NavigateUri="https://github.com/paweljelonek/net-presence" />
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button Content="Licenses" Click="Licenses_Click" />
+            <Button Content="Close" Click="Close_Click" />
+        </StackPanel>
     </StackPanel>
 
 </Window>

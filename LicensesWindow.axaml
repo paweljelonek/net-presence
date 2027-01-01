@@ -1,0 +1,19 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="NetPresence.LicensesWindow"
+        Title="Licenses - Net Presence"
+        Width="720" Height="560"
+        MinWidth="400" MinHeight="300"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+
+    <DockPanel Margin="16">
+        <ComboBox x:Name="LicenseComboBox" DockPanel.Dock="Top" HorizontalAlignment="Stretch" Margin="0,0,0,12"
+                  SelectionChanged="LicenseComboBox_SelectionChanged" />
+        <Button Content="Close" DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,12,0,0"
+                Click="Close_Click" />
+        <TextBox x:Name="LicenseTextBox" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+                 FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace" FontSize="12" />
+    </DockPanel>
+
+</Window>
