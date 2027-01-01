@@ -2,6 +2,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Platform;
+using Avalonia.Threading;
 using System;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
@@ -15,6 +17,10 @@ namespace NetPresence;
 public partial class App : Application
 {
     private readonly PresenceEngine _engine = new();
+    private readonly WindowIcon _runningIcon = LoadIcon("icon.ico");
+    private readonly WindowIcon _pausedIcon = LoadIcon("icon-paused.ico");
+    private TrayIcon? _trayIcon;
+    private NativeMenuItem? _toggleItem;
 
     public override void Initialize()
     {
@@ -36,14 +42,17 @@ public partial class App : Application
             desktop.MainWindow = new MainWindow(_engine, config);
 
             if (config.ShouldStartRunning())
-                StartOnLaunch();
+                StartEngine();
         }
 
         BuildTrayMenu();
         base.OnFrameworkInitializationCompleted();
     }
 
-    private void StartOnLaunch()
+    private static WindowIcon LoadIcon(string fileName)
+        => new(AssetLoader.Open(new Uri($"avares://NetPresence/Assets/{fileName}")));
+
+    private void StartEngine()
     {
         if (_engine.Start())
             return;
@@ -78,7 +87,10 @@ public partial class App : Application
         var trayIcons = TrayIcon.GetIcons(this);
         if (trayIcons == null || trayIcons.Count == 0) return;
 
-        var trayIcon = trayIcons[0];
+        _trayIcon = trayIcons[0];
+
+        _toggleItem = new NativeMenuItem();
+        _toggleItem.Click += Toggle_Click;
 
         var showWindowItem = new NativeMenuItem("Show window");
         showWindowItem.Click += ShowWindow_Click;
@@ -93,7 +105,9 @@ public partial class App : Application
         exitItem.Click += Exit_Click;
 
         var menu = new NativeMenu();
-        
+
+        menu.Items.Add(_toggleItem);
+        menu.Items.Add(new NativeMenuItemSeparator());
         menu.Items.Add(showWindowItem);
         menu.Items.Add(checkNotificationItem);
         menu.Items.Add(aboutItem);
@@ -102,7 +116,28 @@ public partial class App : Application
 
         menu.Items.Add(exitItem);
 
-        trayIcon.Menu = menu;
+        _trayIcon.Menu = menu;
+
+        _engine.StateChanged += (_, _) => Dispatcher.UIThread.Post(UpdateTrayState);
+        UpdateTrayState();
+    }
+
+    private void UpdateTrayState()
+    {
+        if (_trayIcon is null || _toggleItem is null) return;
+
+        var isRunning = _engine.IsRunning;
+        _toggleItem.Header = isRunning ? "Pause" : "Start";
+        _trayIcon.Icon = isRunning ? _runningIcon : _pausedIcon;
+        _trayIcon.ToolTipText = isRunning ? "Net Presence: running" : "Net Presence: paused";
+    }
+
+    private void Toggle_Click(object? sender, System.EventArgs e)
+    {
+        if (_engine.IsRunning)
+            _engine.Stop();
+        else
+            StartEngine();
     }
 
     private void CheckNotification_Click(object? sender, System.EventArgs e)
