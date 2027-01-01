@@ -150,13 +150,12 @@ public partial class App : Application
 
     private void CheckNotification_Click(object? sender, System.EventArgs e)
     {
-        var currentTime = DateTime.Now.ToString("HH:mm:ss");
-        _notifications.ShowNotification("Hello World", currentTime);
+        _notifications.ShowNotification("Net Presence", $"Notifications are working ({DateTime.Now:HH:mm:ss})");
     }
 
     private void About_Click(object? sender, System.EventArgs e)
     {
-        new AboutWindow().Show();
+        AboutWindow.ShowOrActivate();
     }
 
     private void ShowWindow_Click(object? sender, System.EventArgs e)

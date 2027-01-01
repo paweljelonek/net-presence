@@ -6,8 +6,9 @@ namespace NetPresence.Services.Startup;
 [SupportedOSPlatform("windows")]
 public class WindowsStartupStrategy : IStartupStrategy
 {
-    private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string ValueName = "NetPresence";
+
+    protected virtual string RunKeyPath => @"Software\Microsoft\Windows\CurrentVersion\Run";
 
     public bool IsEnabled()
     {
@@ -17,8 +18,9 @@ public class WindowsStartupStrategy : IStartupStrategy
 
     public void Enable(string executablePath)
     {
-        using var key = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: true);
-        key?.SetValue(ValueName, $"\"{executablePath}\"");
+        // Creates the key if it is missing and throws when access is denied, so a failure is never silent
+        using var key = Registry.CurrentUser.CreateSubKey(RunKeyPath);
+        key.SetValue(ValueName, $"\"{executablePath}\"");
     }
 
     public void Disable()

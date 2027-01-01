@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using NetPresence.Models;
@@ -29,11 +30,33 @@ public static class ConfigManager
         try
         {
             var json = File.ReadAllText(configPath);
-            return JsonSerializer.Deserialize<AppConfig>(json) ?? new AppConfig();
+            var config = JsonSerializer.Deserialize<AppConfig>(json) ?? new AppConfig();
+            config.Normalize();
+            return config;
         }
-        catch
+        catch (JsonException ex)
         {
+            // The next save overwrites the file, so keep a copy of what the user had
+            Trace.TraceWarning($"Invalid config '{configPath}', using defaults: {ex.Message}");
+            BackUp(configPath);
             return new AppConfig();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Trace.TraceWarning($"Cannot read config '{configPath}', using defaults: {ex.Message}");
+            return new AppConfig();
+        }
+    }
+
+    private static void BackUp(string configPath)
+    {
+        try
+        {
+            File.Copy(configPath, configPath + ".bak", overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Trace.TraceWarning($"Cannot back up config '{configPath}': {ex.Message}");
         }
     }
 

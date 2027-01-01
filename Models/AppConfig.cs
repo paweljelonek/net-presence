@@ -1,3 +1,4 @@
+using System;
 using System.Text.Json.Serialization;
 
 namespace NetPresence.Models;
@@ -27,6 +28,15 @@ public class AppConfig
 
     [JsonPropertyName("is_running")]
     public bool IsRunning { get; set; } = false;
+
+    // Brings hand-edited values back to the ranges offered by the settings window (MainWindow.axaml)
+    public void Normalize()
+    {
+        if (!Enum.IsDefined(Mode))
+            Mode = PresenceMode.Mouse;
+        IdleIntervalSeconds = Math.Clamp(IdleIntervalSeconds, 5, 3600);
+        MousePixels = Math.Clamp(MousePixels, 1, 100);
+    }
 
     // StartImmediatelyOnLaunch wins; otherwise restore the state from the last session
     public bool ShouldStartRunning() => StartImmediatelyOnLaunch || IsRunning;

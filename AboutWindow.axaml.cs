@@ -6,6 +6,22 @@ namespace NetPresence;
 
 public partial class AboutWindow : Window
 {
+    private static AboutWindow? _current;
+
+    // Repeated clicks in the tray menu bring the open window to the front instead of adding another one
+    public static AboutWindow ShowOrActivate()
+    {
+        if (_current is null)
+        {
+            _current = new AboutWindow();
+            _current.Closed += (_, _) => _current = null;
+            _current.Show();
+        }
+
+        _current.Activate();
+        return _current;
+    }
+
     public AboutWindow()
     {
         InitializeComponent();

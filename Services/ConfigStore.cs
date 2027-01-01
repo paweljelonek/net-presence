@@ -1,3 +1,5 @@
+using System;
+using System.IO;
 using NetPresence.Models;
 
 namespace NetPresence.Services;
@@ -13,5 +15,18 @@ public class ConfigStore : IConfigStore
 
     public AppConfig Load() => ConfigManager.Load(_configPath);
 
-    public void Save(AppConfig config) => ConfigManager.Save(config, _configPath);
+    public bool TrySave(AppConfig config, out string? error)
+    {
+        try
+        {
+            ConfigManager.Save(config, _configPath);
+            error = null;
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            error = ex.Message;
+            return false;
+        }
+    }
 }

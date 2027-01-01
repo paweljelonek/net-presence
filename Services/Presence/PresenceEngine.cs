@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Threading;
 using NetPresence.Models;
 using NetPresence.Services.Idle;
@@ -10,6 +11,9 @@ namespace NetPresence.Services.Presence;
 public sealed class PresenceEngine : IDisposable
 {
     private const int CircleSteps = 8;
+
+    // Lower bound for re-checks, idle time reported by the OS may lag a few milliseconds behind the timer
+    private static readonly TimeSpan MinDelay = TimeSpan.FromMilliseconds(100);
 
     private readonly IIdleTimeStrategy _idleTime;
     private readonly IInputSimulator _input;
@@ -51,7 +55,7 @@ public sealed class PresenceEngine : IDisposable
         lock (_lock)
         {
             _settings = Settings.From(config);
-            _timer?.Change(_settings.Interval, _settings.Interval);
+            _timer?.Change(_settings.Interval, Timeout.InfiniteTimeSpan);
         }
     }
 
@@ -66,7 +70,7 @@ public sealed class PresenceEngine : IDisposable
             if (_timer is not null)
                 return true;
 
-            _timer = _timeProvider.CreateTimer(_ => Tick(), null, _settings.Interval, _settings.Interval);
+            _timer = _timeProvider.CreateTimer(_ => Tick(), null, _settings.Interval, Timeout.InfiniteTimeSpan);
         }
 
         StateChanged?.Invoke(this, EventArgs.Empty);
@@ -98,20 +102,52 @@ public sealed class PresenceEngine : IDisposable
         }
     }
 
+    // The timer is one-shot and re-armed after every tick. A fixed period would skip every other
+    // interval: our own input resets the idle time, so the next tick would come slightly too early.
     private void Tick()
     {
+        ITimer timer;
         Settings settings;
         lock (_lock)
         {
             if (_timer is null)
                 return;
+            timer = _timer;
             settings = _settings;
         }
 
-        // User is active, nothing to do. Unknown idle time means: act on every interval.
-        if (_idleTime.GetIdleTime() is { } idle && idle < settings.Interval)
-            return;
+        var delay = settings.Interval;
+        try
+        {
+            // User was active: check again when the interval since the last input is over.
+            // Unknown idle time means: act on every interval.
+            if (_idleTime.GetIdleTime() is { } idle && idle < settings.Interval)
+                delay = settings.Interval - idle;
+            else
+                Act(settings);
+        }
+        catch (Exception ex)
+        {
+            // An exception on a timer thread would terminate the process
+            Trace.TraceError($"Presence action failed: {ex}");
+        }
 
+        lock (_lock)
+        {
+            // Stopped or restarted in the meantime: this timer is no longer ours to arm
+            if (!ReferenceEquals(_timer, timer))
+                return;
+
+            // Settings changed in the meantime: count the new interval from now
+            if (!ReferenceEquals(_settings, settings))
+                delay = _settings.Interval;
+
+            timer.Change(delay < MinDelay ? MinDelay : delay, Timeout.InfiniteTimeSpan);
+        }
+    }
+
+    private void Act(Settings settings)
+    {
         Perform(settings);
         ActionPerformed?.Invoke(this, settings.Mode);
 

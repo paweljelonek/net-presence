@@ -17,18 +17,28 @@ public class FakeConfigStore : IConfigStore
 
     public AppConfig Load() => new();
 
-    // Snapshot the values at the time of saving
-    public void Save(AppConfig config) => Saved.Add(new AppConfig
+    public string? SaveError { get; set; }
+
+    public bool TrySave(AppConfig config, out string? error)
     {
-        Mode = config.Mode,
-        IdleIntervalSeconds = config.IdleIntervalSeconds,
-        MousePixels = config.MousePixels,
-        CircularMouseMovement = config.CircularMouseMovement,
-        StartImmediatelyOnLaunch = config.StartImmediatelyOnLaunch,
-        ShowNotification = config.ShowNotification,
-        LaunchOnStartup = config.LaunchOnStartup,
-        IsRunning = config.IsRunning
-    });
+        error = SaveError;
+        if (error is not null)
+            return false;
+
+        // Snapshot the values at the time of saving
+        Saved.Add(new AppConfig
+        {
+            Mode = config.Mode,
+            IdleIntervalSeconds = config.IdleIntervalSeconds,
+            MousePixels = config.MousePixels,
+            CircularMouseMovement = config.CircularMouseMovement,
+            StartImmediatelyOnLaunch = config.StartImmediatelyOnLaunch,
+            ShowNotification = config.ShowNotification,
+            LaunchOnStartup = config.LaunchOnStartup,
+            IsRunning = config.IsRunning
+        });
+        return true;
+    }
 }
 
 public class ImmediateDispatcher : IUiDispatcher
@@ -199,6 +209,60 @@ public class MainWindowViewModelTests : IDisposable
         Assert.Equal("Could not update launch on startup: denied", vm.ErrorMessage);
         Assert.False(vm.LaunchOnStartup); // reverted to the real system state
         Assert.False(_store.Saved[^1].LaunchOnStartup);
+    }
+
+    [Fact]
+    public void Save_WhenConfigCannotBeWritten_KeepsWindowOpenAndShowsError()
+    {
+        _store.SaveError = "disk full";
+        var vm = CreateViewModel();
+        var closeRequested = false;
+        vm.CloseRequested += (_, _) => closeRequested = true;
+
+        vm.SaveCommand.Execute(null);
+
+        Assert.False(closeRequested);
+        Assert.Equal("Could not save settings: disk full", vm.ErrorMessage);
+    }
+
+    [Fact]
+    public void Save_WhenStartupAndConfigFail_ShowsBothErrors()
+    {
+        _store.SaveError = "disk full";
+        _startupStrategy.ThrowOnChange = new UnauthorizedAccessException("denied");
+        var vm = CreateViewModel();
+
+        vm.SaveCommand.Execute(null);
+
+        Assert.Contains("denied", vm.ErrorMessage);
+        Assert.Contains("disk full", vm.ErrorMessage);
+    }
+
+    [Fact]
+    public void ToggleRunning_WhenStateCannotBeSaved_StartsAndShowsError()
+    {
+        _store.SaveError = "disk full";
+        var vm = CreateViewModel();
+
+        vm.ToggleRunningCommand.Execute(null);
+
+        Assert.True(vm.IsRunning);
+        Assert.Equal("Could not save settings: disk full", vm.ErrorMessage);
+    }
+
+    [Fact]
+    public void ToggleRunning_AfterPermissionGranted_ClearsError()
+    {
+        _permission.Granted = false;
+        var vm = CreateViewModel();
+        vm.ToggleRunningCommand.Execute(null);
+        Assert.True(vm.HasError);
+
+        _permission.Granted = true;
+        vm.ToggleRunningCommand.Execute(null);
+
+        Assert.True(vm.IsRunning);
+        Assert.False(vm.HasError);
     }
 
     [Fact]

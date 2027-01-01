@@ -83,6 +83,72 @@ public class ConfigManagerTests : IDisposable
     }
 
     [Fact]
+    public void Load_WhenFileIsCorrupted_KeepsBackup()
+    {
+        const string content = "{ \"mode\": \"keyboard\", oops }";
+        Directory.CreateDirectory(_testDir);
+        File.WriteAllText(_testConfigPath, content);
+
+        var config = ConfigManager.Load(_testConfigPath);
+        ConfigManager.Save(config, _testConfigPath);
+
+        Assert.Equal(content, File.ReadAllText(_testConfigPath + ".bak"));
+    }
+
+    [Fact]
+    public void Load_WhenFileIsValid_DoesNotCreateBackup()
+    {
+        ConfigManager.Save(new AppConfig(), _testConfigPath);
+
+        ConfigManager.Load(_testConfigPath);
+
+        Assert.False(File.Exists(_testConfigPath + ".bak"));
+    }
+
+    [Theory]
+    [InlineData("99", 2147483647, 5000, PresenceMode.Mouse, 3600, 100)]
+    [InlineData("-1", -5, 0, PresenceMode.Mouse, 5, 1)]
+    [InlineData("3", 5, 100, PresenceMode.Scroll, 5, 100)]
+    public void Load_NormalizesOutOfRangeValues(
+        string mode, int interval, int pixels, PresenceMode expectedMode, int expectedInterval, int expectedPixels)
+    {
+        Directory.CreateDirectory(_testDir);
+        File.WriteAllText(_testConfigPath,
+            $"{{\"mode\": {mode}, \"idle_interval_seconds\": {interval}, \"mouse_pixels\": {pixels}}}");
+
+        var config = ConfigManager.Load(_testConfigPath);
+
+        Assert.Equal(expectedMode, config.Mode);
+        Assert.Equal(expectedInterval, config.IdleIntervalSeconds);
+        Assert.Equal(expectedPixels, config.MousePixels);
+    }
+
+    [Fact]
+    public void ConfigStore_TrySave_WritesFile()
+    {
+        var store = new ConfigStore(_testConfigPath);
+
+        Assert.True(store.TrySave(new AppConfig { MousePixels = 9 }, out var error));
+
+        Assert.Null(error);
+        Assert.Equal(9, store.Load().MousePixels);
+    }
+
+    [Fact]
+    public void ConfigStore_TrySave_WhenFileCannotBeWritten_ReturnsError()
+    {
+        // A file where the config directory should be
+        Directory.CreateDirectory(_testDir);
+        var blocker = Path.Combine(_testDir, "blocker");
+        File.WriteAllText(blocker, string.Empty);
+        var store = new ConfigStore(Path.Combine(blocker, "config.json"));
+
+        Assert.False(store.TrySave(new AppConfig(), out var error));
+
+        Assert.False(string.IsNullOrEmpty(error));
+    }
+
+    [Fact]
     public void Load_WhenFileIsEmpty_ReturnsDefaultConfig()
     {
         Directory.CreateDirectory(_testDir);

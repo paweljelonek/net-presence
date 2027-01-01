@@ -125,14 +125,16 @@ public partial class MainWindowViewModel : ObservableObject
         {
             _config.LaunchOnStartup = _startup.IsEnabled();
             LaunchOnStartup = _config.LaunchOnStartup;
-            _configStore.Save(_config);
-            ErrorMessage = $"Could not update launch on startup: {error}";
+            var startupError = $"Could not update launch on startup: {error}";
+            ErrorMessage = SaveConfig() is { } saveError ? $"{startupError}\n{saveError}" : startupError;
             return;
         }
 
         _config.LaunchOnStartup = LaunchOnStartup;
-        _configStore.Save(_config);
-        ErrorMessage = null;
+        ErrorMessage = SaveConfig();
+        if (HasError)
+            return;
+
         CloseRequested?.Invoke(this, EventArgs.Empty);
     }
 
@@ -146,7 +148,12 @@ public partial class MainWindowViewModel : ObservableObject
     private void OnEngineStateChanged()
     {
         _config.IsRunning = _engine.IsRunning;
-        _configStore.Save(_config);
         IsRunning = _engine.IsRunning;
+        // Also clears an outdated error, e.g. the missing permission after a successful start
+        ErrorMessage = SaveConfig();
     }
+
+    // Returns the error to show, or null on success
+    private string? SaveConfig()
+        => _configStore.TrySave(_config, out var error) ? null : $"Could not save settings: {error}";
 }
