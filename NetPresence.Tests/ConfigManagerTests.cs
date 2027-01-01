@@ -27,8 +27,8 @@ public class ConfigManagerTests : IDisposable
     // ── AppConfig defaults ──────────────────────────────────────────────────
 
     [Fact]
-    public void AppConfig_DefaultMode_IsZero()
-        => Assert.Equal(0, new AppConfig().Mode);
+    public void AppConfig_DefaultMode_IsMouse()
+        => Assert.Equal(PresenceMode.Mouse, new AppConfig().Mode);
 
     [Fact]
     public void AppConfig_DefaultIdleInterval_Is60()
@@ -66,7 +66,7 @@ public class ConfigManagerTests : IDisposable
         var config = ConfigManager.Load(_testConfigPath);
 
         Assert.NotNull(config);
-        Assert.Equal(0, config.Mode);
+        Assert.Equal(PresenceMode.Mouse, config.Mode);
         Assert.Equal(60, config.IdleIntervalSeconds);
     }
 
@@ -98,7 +98,7 @@ public class ConfigManagerTests : IDisposable
     {
         var expected = new AppConfig
         {
-            Mode = 2,
+            Mode = PresenceMode.Both,
             IdleIntervalSeconds = 120,
             MousePixels = 10,
             CircularMouseMovement = true,
@@ -183,7 +183,7 @@ public class ConfigManagerTests : IDisposable
     {
         var original = new AppConfig
         {
-            Mode = 3,
+            Mode = PresenceMode.Scroll,
             IdleIntervalSeconds = 300,
             MousePixels = 5,
             CircularMouseMovement = true,
@@ -227,7 +227,7 @@ public class ConfigManagerTests : IDisposable
     {
         var config = new AppConfig
         {
-            Mode = 2,
+            Mode = PresenceMode.Both,
             IdleIntervalSeconds = 90,
             MousePixels = 3,
             CircularMouseMovement = true,
@@ -268,7 +268,7 @@ public class ConfigManagerTests : IDisposable
 
         var config = ConfigManager.Load(_testConfigPath);
 
-        Assert.Equal(1, config.Mode);
+        Assert.Equal(PresenceMode.Keyboard, config.Mode);
         Assert.Equal(60, config.IdleIntervalSeconds);
         Assert.Equal(1, config.MousePixels);
         Assert.False(config.CircularMouseMovement);
@@ -287,6 +287,48 @@ public class ConfigManagerTests : IDisposable
         var config = ConfigManager.Load(_testConfigPath);
 
         Assert.NotNull(config);
+    }
+
+    // ── PresenceMode serialization ──────────────────────────────────────────
+
+    [Fact]
+    public void Save_WritesModeAsSnakeCaseString()
+    {
+        ConfigManager.Save(new AppConfig { Mode = PresenceMode.Both }, _testConfigPath);
+        var raw = File.ReadAllText(_testConfigPath);
+
+        Assert.Contains("\"mode\": \"both\"", raw);
+    }
+
+    [Theory]
+    [InlineData("\"keyboard\"", PresenceMode.Keyboard)]
+    [InlineData("\"scroll\"", PresenceMode.Scroll)]
+    [InlineData("2", PresenceMode.Both)]
+    [InlineData("0", PresenceMode.Mouse)]
+    public void Load_ReadsModeFromStringOrLegacyNumber(string jsonValue, PresenceMode expected)
+    {
+        Directory.CreateDirectory(_testDir);
+        File.WriteAllText(_testConfigPath, $"{{\"mode\": {jsonValue}, \"idle_interval_seconds\": 30}}");
+
+        var config = ConfigManager.Load(_testConfigPath);
+
+        Assert.Equal(expected, config.Mode);
+        Assert.Equal(30, config.IdleIntervalSeconds);
+    }
+
+    // ── AppConfig.ShouldStartRunning ────────────────────────────────────────
+
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, true)]
+    [InlineData(false, true, true)]
+    [InlineData(false, false, false)]
+    public void ShouldStartRunning_PrefersStartImmediatelyThenLastState(
+        bool startImmediately, bool wasRunning, bool expected)
+    {
+        var config = new AppConfig { StartImmediatelyOnLaunch = startImmediately, IsRunning = wasRunning };
+
+        Assert.Equal(expected, config.ShouldStartRunning());
     }
 
     // ── GetConfigDirectory ──────────────────────────────────────────────────

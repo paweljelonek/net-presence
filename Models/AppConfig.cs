@@ -5,7 +5,7 @@ namespace NetPresence.Models;
 public class AppConfig
 {
     [JsonPropertyName("mode")]
-    public int Mode { get; set; } = 0; // 0=Mouse, 1=Keyboard, 2=Both, 3=Scroll
+    public PresenceMode Mode { get; set; } = PresenceMode.Mouse;
 
     [JsonPropertyName("idle_interval_seconds")]
     public int IdleIntervalSeconds { get; set; } = 60;
@@ -27,4 +27,7 @@ public class AppConfig
 
     [JsonPropertyName("is_running")]
     public bool IsRunning { get; set; } = false;
+
+    // StartImmediatelyOnLaunch wins; otherwise restore the state from the last session
+    public bool ShouldStartRunning() => StartImmediatelyOnLaunch || IsRunning;
 }
