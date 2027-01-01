@@ -61,9 +61,9 @@ dotnet build -c Release
 ```
 
 ### Packaging
-- Self-contained single-file build (Windows / Linux):
+- Self-contained build (Windows / Linux). Native libraries stay next to the executable, so keep the whole directory together:
   ```bash
-  dotnet publish NetPresence.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+  dotnet publish NetPresence.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
   ```
 - macOS app bundle (`Net Presence.app`, tray-only via `LSUIElement`, ad-hoc signed):
   ```bash
@@ -95,3 +95,5 @@ Notes:
 
 ## License
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+The builds include third-party components under their own licenses, among them [libuiohook](https://github.com/TolikPylypchuk/libuiohook) (LGPL-3.0, used through SharpHook). See [licenses/THIRD-PARTY-NOTICES.txt](licenses/THIRD-PARTY-NOTICES.txt). The same texts are shipped with every build and shown in the app under *About → Licenses*. Update them when adding or upgrading a dependency.

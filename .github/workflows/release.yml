@@ -45,8 +45,11 @@ jobs:
         shell: bash
         run: |
           dotnet publish NetPresence.csproj -c Release -r ${{ matrix.rid }} --self-contained \
-            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true \
+            -p:PublishSingleFile=true \
             -o publish/${{ matrix.rid }}
+          # Native libraries stay next to the executable: the LGPL requires libuiohook to be replaceable.
+          # Drop the ~100 MB of debug symbols that come with the Skia and HarfBuzz packages.
+          rm -f publish/${{ matrix.rid }}/lib*.pdb
 
       - name: Package (Windows)
         if: runner.os == 'Windows'
